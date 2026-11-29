@@ -2193,9 +2193,7 @@ for (const [engine, type] of [
       const confirmation = page.getByRole("dialog");
       assert.equal(await confirmation.getByRole("checkbox").count(), 0);
       assert.match(await confirmation.innerText(), /unfinished sets/);
-      await confirmation
-        .getByRole("button", { name: "Keep training" })
-        .click();
+      await confirmation.getByRole("button", { name: "Keep training" }).click();
       await weight.fill("50");
       await weight.blur();
       assert.equal(await update.isEnabled(), true);
