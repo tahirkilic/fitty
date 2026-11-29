@@ -2238,3 +2238,72 @@ for (const [engine, type] of [
       await browser.close();
     }
   });
+
+for (const [engine, type] of [
+  ["chromium", chromium],
+  ["webkit", webkit],
+])
+  test(`${engine}: refresh plan machine details from the catalog`, async () => {
+    const browser = await type.launch();
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      const { setup, seed } = await import("./fixtures.js");
+      const { app } = setup();
+      const { a, exercise } = seed(app);
+      app.start(a);
+      app.complete(app.data.active.items[0].id, 0);
+      app.finish();
+      app.start(a);
+      app.exercise({ name: "Updated press", number: "27" }, exercise);
+      const before = structuredClone(app.data);
+      await page.goto(url);
+      await page.evaluate(
+        (data) =>
+          localStorage.setItem(
+            "fitty.fitness.v1",
+            JSON.stringify({ schemaVersion: 1, data }),
+          ),
+        before,
+      );
+      await page.reload();
+      await page.getByRole("button", { name: "Plans", exact: true }).click();
+      const card = page.locator("section.card").filter({
+        has: page.getByRole("heading", { name: "A", exact: true }),
+      });
+      const update = card.getByRole("button", { name: "Update machines" });
+      const stored = () =>
+        page.evaluate(
+          () => JSON.parse(localStorage.getItem("fitty.fitness.v1")).data,
+        );
+      await update.click();
+      await card.getByText("Updated press", { exact: true }).waitFor();
+      await page.getByText("Machine details updated in the plan.").waitFor();
+      const after = await stored();
+      assert.deepEqual(after.plans[0], {
+        ...before.plans[0],
+        version: before.plans[0].version + 1,
+        items: before.plans[0].items.map((item) => ({
+          ...item,
+          name: "Updated press",
+          number: "27",
+        })),
+      });
+      assert.deepEqual(after.plans[1], before.plans[1]);
+      assert.deepEqual(after.active, before.active);
+      assert.deepEqual(after.sessions, before.sessions);
+      await update.click();
+      await page.getByText("Machine details are already up to date.").waitFor();
+      assert.deepEqual(await stored(), after);
+      await page.reload();
+      await page.getByRole("button", { name: "Plans", exact: true }).click();
+      await card.getByText("Updated press", { exact: true }).waitFor();
+      assert.deepEqual(await stored(), after);
+    } finally {
+      await browser.close();
+    }
+  });

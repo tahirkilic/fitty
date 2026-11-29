@@ -21,6 +21,20 @@ export function planDeletionReason(data, id) {
     return "This plan has workout history. Archive it to keep its workouts.";
   return "";
 }
+/** @param {import('../types.js').Plan} plan @param {import('../types.js').Machine[]} machines */
+export function refreshPlanMachineDetails(plan, machines) {
+  const byId = new Map(machines.map((machine) => [machine.id, machine]));
+  let count = 0;
+  const items = plan.items.map((item) => {
+    const machine = byId.get(item.exerciseId);
+    invariant(machine, "Referenced machine not found.");
+    if (item.name === machine.name && item.number === machine.number)
+      return item;
+    count++;
+    return { ...item, name: machine.name, number: machine.number };
+  });
+  return { items, count };
+}
 export function prescription(weight = 0, reps = 10) {
   return { weight, reps };
 }

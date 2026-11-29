@@ -83,6 +83,7 @@ Acceptance criteria:
 - Each set has independent initial weight and repetition values.
 - Set a rest duration per plan; zero disables automatic countdown.
 - Changes to a plan do not alter active or completed session snapshots.
+- Each plan card provides **Update machines** to refresh names and machine numbers (including blank numbers) from the catalog by stable exercise ID. Only the chosen plan changes; preserve set prescriptions, types, identities, order, rest, rotation and workout snapshots. Increase the plan version only when details change.
 
 Dependencies: F02.
 
@@ -352,3 +353,8 @@ Status: first functional preview implemented; release verification remains open.
 
 - F07: skipped workout exercises display a yellow number badge. Returning to training or completing a set clears the skipped indicator. All completed sets retain the existing green badge. The state is derived from the saved workout, including after reload and on collapsed cards.
 - Coverage: the Chromium/WebKit workout workflow in `tests/browser.system.mjs` verifies the computed background color for skip, return, reload, collapse, completion and undo.
+
+## Plan machine details refresh · 29 November 2026
+
+- F03: **Update machines** refreshes names and numbers from current catalog records, including archived machines still referenced by a plan. No changes are written when the details already match. Failed saves preserve all data. Existing exercise types and measurement prescriptions are deliberately retained.
+- Coverage: `tests/plan-machines.test.js` verifies stable-ID matching, repeated exercises, cleared numbers, unchanged prescriptions, no-op versions, persistence and save failures. Chromium/WebKit coverage in `tests/browser.system.mjs` verifies the plan card action, visible feedback, reload and history/active workout preservation.

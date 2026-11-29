@@ -6,6 +6,7 @@ import {
   actualPrescription,
   exercisePlanUpdateReason,
   planDeletionReason,
+  refreshPlanMachineDetails,
 } from "../domain/model.js";
 export class Training {
   /** @param {import('../types.js').Repository} repository @param {import('../types.js').Clock} clock @param {()=>string} ids */
@@ -45,6 +46,16 @@ export class Training {
         d.rotation.push(p.id);
       }
     });
+  }
+  updatePlanMachines(id) {
+    const plan = this.data.plans.find((p) => p.id === id);
+    invariant(plan, "Plan not found.");
+    const { items, count } = refreshPlanMachineDetails(
+      plan,
+      this.data.exercises,
+    );
+    if (count) this.plan({ items }, id);
+    return count;
   }
   duplicate(id) {
     const p = clone(this.data.plans.find((p) => p.id === id));

@@ -31,6 +31,13 @@ export class ViewModel {
   planDeletionReason(id) {
     return this.training.planDeletionReason(id);
   }
+  updatePlanMachines(id) {
+    this.notice = "";
+    const count = this.training.updatePlanMachines(id);
+    this.notice = count
+      ? "Machine details updated in the plan."
+      : "Machine details are already up to date.";
+  }
   exercisePlanUpdateReason(id) {
     return this.training.exercisePlanUpdateReason(id);
   }
