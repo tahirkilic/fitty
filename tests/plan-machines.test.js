@@ -4,7 +4,7 @@ import { setup, seed } from "./fixtures.js";
 import { refreshPlanMachineDetails } from "../dist/domain/model.js";
 import { ViewModel } from "../dist/presentation/view-model.js";
 
-test("F03: refresh machine details by stable ID without altering prescriptions", () => {
+test("F03: refresh machine details by ID", () => {
   const { app } = setup();
   const { a, exercise } = seed(app);
   app.exercise({ name: "Chest press", number: "99" });
@@ -21,14 +21,16 @@ test("F03: refresh machine details by stable ID without altering prescriptions",
   app.exercise({ name: "Updated press", number: "" }, exercise);
   app.archiveExercise(exercise);
   const original = structuredClone(plan);
-  const { items, count } = refreshPlanMachineDetails(plan, app.data.exercises);
+  const machines = app.data.exercises;
+  const { items, count } = refreshPlanMachineDetails(plan, machines);
   assert.equal(count, 2);
-  for (const index of [0, 1])
+  for (const index of [0, 1]) {
     assert.deepEqual(items[index], {
       ...original.items[index],
       name: "Updated press",
       number: "",
     });
+  }
   assert.deepEqual(items[2], original.items[2]);
   assert.deepEqual(plan, original);
   assert.equal(plan.id, a);
@@ -38,7 +40,7 @@ test("F03: refresh machine details by stable ID without altering prescriptions",
   );
 });
 
-test("F03: only selected plan is refreshed, including when a workout is active", () => {
+test("F03: refresh only the selected plan", () => {
   const { app, reopen } = setup();
   const { a, b, exercise } = seed(app);
   app.start(a);
@@ -59,8 +61,9 @@ test("F03: only selected plan is refreshed, including when a workout is active",
       number: "27",
     })),
   });
-  for (const key of ["active", "sessions", "rotation", "next", "exercises"])
+  for (const key of ["active", "sessions", "rotation", "next", "exercises"]) {
     assert.deepEqual(app.data[key], before[key]);
+  }
   assert.deepEqual(app.data.plans[1], before.plans[1]);
   assert.deepEqual(reopen().data, app.data);
   const updated = structuredClone(app.data);
