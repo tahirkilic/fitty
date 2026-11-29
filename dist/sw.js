@@ -1,4 +1,4 @@
-const CACHE = "fitty-shell-0.1.30";
+const CACHE = "fitty-shell-0.1.31";
 const FILES = [
   "./",
   "./index.html",

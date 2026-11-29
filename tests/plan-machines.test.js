@@ -17,11 +17,7 @@ test("F03: refresh machine details by ID", () => {
   };
   const plan = {
     ...app.data.plans[0],
-    items: [
-      weighted,
-      { ...first, id: "repeat" },
-      app.makeItem(other.id),
-    ],
+    items: [weighted, { ...first, id: "repeat" }, app.makeItem(other.id)],
   };
   app.exercise({ name: "Updated press", number: "" }, exercise);
   app.archiveExercise(exercise);
