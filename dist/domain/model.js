@@ -319,10 +319,10 @@ export function exercisePlanUpdateReason(session, plan, itemId) {
     left.weight === right.weight &&
     left.reps === right.reps &&
     (left.durationSeconds ?? null) === (right.durationSeconds ?? null);
-  return existing.sets.length === proposed.sets.length &&
-    existing.sets.every((set, index) => same(set, proposed.sets[index]))
-    ? "No prescription changes to apply."
-    : "";
+  const unchanged =
+    existing.sets.length === proposed.sets.length &&
+    existing.sets.every((set, index) => same(set, proposed.sets[index]));
+  return unchanged ? "No prescription changes to apply." : "";
 }
 /** @param {import('../types.js').Session} session @param {import('../types.js').Plan} [plan] */
 export function planReviewItems(session, plan) {
@@ -352,8 +352,8 @@ export function planChanges(session, plan) {
       after: items.map((i) => i.name).join(" → "),
     });
   for (const item of items) {
-    const baseline =
-      session.planUpdates?.itemIds.includes(item.id) && plan ? plan.items : base;
+    const applied = session.planUpdates?.itemIds.includes(item.id);
+    const baseline = applied && plan ? plan.items : base;
     const old = baseline.find((i) => i.id === item.id);
     if (old && JSON.stringify(old) !== JSON.stringify(item))
       changes.push({

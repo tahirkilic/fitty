@@ -230,10 +230,9 @@ export class Training {
       if (index < 0) plan.items.push(prescription);
       else plan.items[index] = prescription;
       plan.version++;
-      session.planUpdates = {
-        version: plan.version,
-        itemIds: [...new Set([...(session.planUpdates?.itemIds || []), itemId])],
-      };
+      const itemIds = new Set(session.planUpdates?.itemIds || []);
+      itemIds.add(itemId);
+      session.planUpdates = { version: plan.version, itemIds: [...itemIds] };
     });
   }
   finish(selected) {

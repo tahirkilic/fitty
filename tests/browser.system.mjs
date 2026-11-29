@@ -2134,7 +2134,7 @@ for (const [engine, type] of [
   ["chromium", chromium],
   ["webkit", webkit],
 ])
-  test(`${engine}: update a single exercise prescription during a workout`, async () => {
+  test(`${engine}: update an exercise in the source plan`, async () => {
     const browser = await type.launch();
     try {
       const context = await browser.newContext({
@@ -2171,9 +2171,10 @@ for (const [engine, type] of [
       assert.equal(await update.isEnabled(), true);
       await update.click();
       assert.equal(await update.isDisabled(), true);
-      const stored = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem("fitty.fitness.v1")).data,
+      const raw = await page.evaluate(() =>
+        localStorage.getItem("fitty.fitness.v1"),
       );
+      const stored = JSON.parse(raw).data;
       assert.equal(stored.plans[0].items[0].sets[0].weight, 42.5);
       assert.deepEqual(stored.plans[1], app.data.plans[1]);
       assert.deepEqual(stored.active.base, app.data.active.base);
@@ -2188,7 +2189,7 @@ for (const [engine, type] of [
       await page.getByRole("button", { name: "Finish", exact: true }).click();
       assert.equal(await page.locator('[name="plan-change"]').count(), 0);
       await page.getByRole("button", { name: "Save finished workout" }).click();
-      await page.getByRole("status").getByText(/Workout saved/).waitFor();
+      await page.getByText("Workout saved. Your next plan is ready.").waitFor();
     } finally {
       await browser.close();
     }
