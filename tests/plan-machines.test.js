@@ -87,12 +87,18 @@ test("F03: failed machine refresh is atomic and visible", () => {
   const before = structuredClone(app.data);
   const vm = new ViewModel(app, app.clock);
   storage.fail = true;
-  assert.equal(vm.run(() => vm.updatePlanMachines(a)), false);
+  assert.equal(
+    vm.run(() => vm.updatePlanMachines(a)),
+    false,
+  );
   assert.match(vm.error, /Could not save/);
   assert.equal(vm.notice, "");
   assert.deepEqual(app.data, before);
   assert.deepEqual(reopen().data, before);
   storage.fail = false;
-  assert.equal(vm.run(() => vm.updatePlanMachines(a)), true);
+  assert.equal(
+    vm.run(() => vm.updatePlanMachines(a)),
+    true,
+  );
   assert.equal(app.data.plans[0].items[0].number, "42");
 });
