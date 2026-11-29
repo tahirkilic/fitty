@@ -21,13 +21,3 @@ export function parseNumber(text, integer = false) {
     throw new Error("Repetitions and rest seconds must be whole numbers.");
   return number;
 }
-export function formatPrescription(value) {
-  if (typeof value === "string") return value;
-  return value.sets
-    .map((set) =>
-      value.kind === "cardio" || value.kind === "isometric"
-        ? `${formatNumber(set.durationSeconds)} seconds`
-        : `${formatNumber(set.weight)} kg × ${formatNumber(set.reps)}`,
-    )
-    .join("; ");
-}

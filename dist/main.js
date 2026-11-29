@@ -1,8 +1,4 @@
-import {
-  formatNumber,
-  parseNumber,
-  formatPrescription,
-} from "./presentation/numbers.js";
+import { formatNumber, parseNumber } from "./presentation/numbers.js";
 import { BrowserClipboard } from "./infrastructure/clipboard.js";
 import { BrowserExerciseDrag } from "./infrastructure/exercise-drag.js";
 import { APP_VERSION, SHELL_CACHE } from "./domain/app-version.js";
@@ -208,7 +204,7 @@ function workout() {
     heading(
       escape(s.name),
       "Hold a card, then drag to reorder. Keyboard: Alt + ↑/↓ on a focused header. Session changes stay here until you approve plan updates.",
-      button("Finish", "review", "", "dark"),
+      button("Finish", "confirm-finish", "", "dark"),
     ) +
     `<div class="timer row between"><div><span class="eyebrow">REST TIMER</span><br><strong id="rest-value">${minutes(vm.rest)}</strong></div><div class="row">${button("Restart", "timer", "restart", "ghost")}${button("Skip", "timer", "skip", "ghost")}</div></div>` +
     s.items
@@ -217,7 +213,7 @@ function workout() {
           `<details class="card workout-exercise" id="item-${item.id}" data-exercise-id="${escape(item.id)}" ${vm.isExerciseOpen(item.id) ? "open" : ""}><summary class="row exercise-head"><span class="num${item.sets.every((set) => set.done) ? " done" : ""}">${String(index + 1).padStart(2, "0")}</span><div class="grow"><h3>${escape(item.name)}</h3><p class="muted">Machine ${escape(item.number || "—")} ${item.skipped ? "· Skipped today" : ""}</p><p class="muted">${item.sets.filter((set) => set.done).length} of ${item.sets.length} sets completed</p></div><span class="exercise-chevron" aria-hidden="true"></span></summary><div class="exercise-body">${setRows(item)}<div class="row wrap" style="margin-top:18px">${button(item.skipped ? "Return" : "Skip", "skip", item.id, "ghost")}${button("+ Set", "add-set", item.id, "ghost")}${button("Remove", "remove-exercise", item.id, "ghost")}${updatePlanButton(item.id)}</div></div></details>`,
       )
       .join("") +
-    `<section class="card"><label for="session-add">Add an exercise for today</label><select id="session-add" data-action="session-add"><option value="">Choose a machine…</option>${exerciseOptions()}</select></section><div class="row between">${button("Discard workout", "discard", "", "danger")}${button("Review & finish →", "review", "", "dark")}</div>`
+    `<section class="card"><label for="session-add">Add an exercise for today</label><select id="session-add" data-action="session-add"><option value="">Choose a machine…</option>${exerciseOptions()}</select></section><div class="row between">${button("Discard workout", "discard", "", "danger")}${button("Finish workout →", "confirm-finish", "", "dark")}</div>`
   );
 }
 function exerciseOptions() {
@@ -319,7 +315,7 @@ function planImportModal() {
       .join("")}
     ${target ? `<section class="card"><h3>Before · current plan</h3>${showPlan(target)}</section>` : ""}
     <section class="card"><h3>After · imported plan</h3>${showPlan(file.plan, true)}</section>
-    <p class="muted">Previous workout results still take precedence over plan targets when prefilling your next workout.${target ? " An active workout keeps its snapshot; finish it without plan updates if its source version changed." : " Add the new plan to rotation when ready."}</p>
+    <p class="muted">Previous workout results still take precedence over plan targets when prefilling your next workout.${target ? " An active workout keeps its snapshot; its exercise plan updates are disabled if the source version changed." : " Add the new plan to rotation when ready."}</p>
     ${picker}<footer class="row wrap">${button("Cancel", "close", "", "ghost")}${button(target ? "Update plan" : "Add imported plan", "confirm-plan-import", "", "dark")}</footer>`;
 }
 function modal() {
@@ -329,18 +325,13 @@ function modal() {
     const e = exerciseEditor;
     return `<h2>${e.id ? "Edit machine" : "Add an exercise"}</h2><label>Name<input id="exercise-name" value="${escape(e.name)}" placeholder="e.g. Chest press"></label><label>Machine number<input id="exercise-number" value="${escape(e.number)}" placeholder="e.g. 12"></label><footer class="row wrap">${button("Cancel", "close", "", "ghost")}${e.id ? button("Archive", "archive-exercise", e.id, "ghost") : ""}${button("Save machine", "save-exercise", "", "dark")}</footer>`;
   }
-  if (vm.review) {
-    const s = vm.data.active,
-      changes = app.changes().map((change) => ({
-        ...change,
-        before: formatPrescription(change.before),
-        after: formatPrescription(change.after),
-      }));
+  if (vm.finishing) {
+    const s = vm.data.active;
     const unfinished = s.items.reduce(
       (n, i) => n + i.sets.filter((x) => !x.done).length,
       0,
     );
-    return `<h2>Finish your visit</h2><p>${unfinished ? `${unfinished} unfinished sets will stay marked unfinished. Exercises with no completed sets are marked skipped.` : "All sets complete. A good day’s work."}</p><div class="rule"></div><h3>Optional plan updates</h3><p class="muted" style="margin-top:8px">Actual results and skips never update targets automatically. Select only the changes you want to keep.</p>${vm.planUpdateConflict ? '<p class="message error">Your source plan has changed. Finish with no updates to keep its newer version.</p>' : changes.map((c) => `<label class="check"><input type="checkbox" name="plan-change" value="${c.key}"><div><strong>${escape(c.label)}</strong><p>Before: ${escape(c.before)}</p><p>After: ${escape(c.after)}</p></div></label>`).join("") || '<p class="empty">No prescription changes to apply.</p>'}<footer class="row between">${button("Keep training", "close", "", "ghost")}${button("Save finished workout", "finish", "", "dark")}</footer>`;
+    return `<h2>Finish your visit</h2><p>${unfinished ? `${unfinished} unfinished sets will stay marked unfinished. Exercises with no completed sets are marked skipped.` : "All sets complete. A good day’s work."}</p><footer class="row between">${button("Keep training", "close", "", "ghost")}${button("Save finished workout", "finish", "", "dark")}</footer>`;
   }
   if (vm.cleverSource) {
     const preview = migration.preview(vm.cleverSource, vm.cleverChoices);
@@ -461,7 +452,7 @@ const actions = {
     vm.planImportVersion = null;
     vm.editor = null;
     exerciseEditor = null;
-    vm.review = false;
+    vm.finishing = false;
     vm.importData = null;
     vm.cleverSource = null;
     vm.cleverChoices = { mappings: {}, references: {} };
@@ -577,15 +568,12 @@ const actions = {
       app.removeExercise(id);
   },
   timer: (action) => app.timer(action),
-  review: () => {
-    vm.review = true;
+  "confirm-finish": () => {
+    vm.finishing = true;
   },
   finish: () => {
-    const selected = [
-      ...document.querySelectorAll('[name="plan-change"]:checked'),
-    ].map((i) => i.value);
-    app.finish(selected);
-    vm.review = false;
+    app.finish();
+    vm.finishing = false;
     vm.tab = "history";
     vm.notice = "Workout saved. Your next plan is ready.";
   },

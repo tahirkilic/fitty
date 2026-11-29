@@ -156,12 +156,6 @@ export function validateData(data) {
         s.planUpdates.version >= s.planVersion,
         "Invalid applied plan version",
       );
-      array(s.planUpdates.itemIds);
-      for (const id of s.planUpdates.itemIds) str(id, "updated item ID");
-      invariant(
-        new Set(s.planUpdates.itemIds).size === s.planUpdates.itemIds.length,
-        "Duplicate updated item ID",
-      );
     }
     const historical = s.importSource === "clever_fit_json";
     if (historical) {
@@ -285,12 +279,6 @@ function exercisePrescription(item, sets) {
     sets: clone(sets),
   };
 }
-/** @param {import('../types.js').SessionItem} item @returns {import('../types.js').PlanItem} */
-export const plannedItem = (item) =>
-  exercisePrescription(
-    item,
-    item.sets.map((set) => set.target),
-  );
 /** @param {import('../types.js').SessionItem} item @param {import('../types.js').PlanItem} [existing] */
 export function actualPrescription(item, existing) {
   return exercisePrescription(
@@ -323,47 +311,6 @@ export function exercisePlanUpdateReason(session, plan, itemId) {
     existing.sets.length === proposed.sets.length &&
     existing.sets.every((set, index) => same(set, proposed.sets[index]));
   return unchanged ? "No prescription changes to apply." : "";
-}
-/** @param {import('../types.js').Session} session @param {import('../types.js').Plan} [plan] */
-export function planReviewItems(session, plan) {
-  return session.items.map((item) =>
-    session.planUpdates?.itemIds.includes(item.id) && plan
-      ? actualPrescription(
-          item,
-          plan.items.find((entry) => entry.id === item.id),
-        )
-      : plannedItem(item),
-  );
-}
-/** @param {import('../types.js').Session} session @param {import('../types.js').Plan} [plan] */
-export function planChanges(session, plan) {
-  const items = planReviewItems(session, plan),
-    base = session.base.map((item) => exercisePrescription(item, item.sets)),
-    structure = session.planUpdates && plan ? plan.items : base;
-  const changes = [];
-  if (
-    JSON.stringify(items.map((i) => i.id)) !==
-    JSON.stringify(structure.map((i) => i.id))
-  )
-    changes.push({
-      key: "structure",
-      label: "Exercise selection and order",
-      before: structure.map((i) => i.name).join(" → "),
-      after: items.map((i) => i.name).join(" → "),
-    });
-  for (const item of items) {
-    const applied = session.planUpdates?.itemIds.includes(item.id);
-    const baseline = applied && plan ? plan.items : base;
-    const old = baseline.find((i) => i.id === item.id);
-    if (old && JSON.stringify(old) !== JSON.stringify(item))
-      changes.push({
-        key: item.id,
-        label: item.name,
-        before: clone(old),
-        after: clone(item),
-      });
-  }
-  return changes;
 }
 export function remainingSeconds(until, now) {
   return until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;

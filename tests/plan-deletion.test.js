@@ -17,7 +17,7 @@ test("F03: deletion eligibility follows stable plan IDs and all workout referenc
   app.duplicate(a);
   const copy = app.data.plans.at(-1).id;
   assert.equal(vm.planDeletionReason(copy), "");
-  app.finish([]); // Even a finished workout with no recorded sets protects its plan.
+  app.finish(); // Even a finished workout with no recorded sets protects its plan.
   assert.match(vm.planDeletionReason(a), /workout history/);
   app.start(b);
   assert.match(vm.planDeletionReason(b), /active workout/);
@@ -32,7 +32,7 @@ test("F03/F09: blocked or failed deletion preserves memory and persisted data", 
   const { a, b } = seed(app);
   app.start(a);
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   app.start(b);
   // Use a real backup restore to include imported history in protection.
   app.restore(decodeBackup(encodeBackup(app.data, clock.iso())));
@@ -62,7 +62,7 @@ test("F03/F04/F10: deleting unused plans preserves other data, rotation, reload 
   const c = app.data.plans.at(-1).id;
   app.start(b);
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]); // C is next.
+  app.finish(); // C is next.
   app.start(b);
   const before = structuredClone(app.data);
   app.deletePlan(a); // Removing an earlier entry keeps C next.
@@ -89,7 +89,7 @@ test("F03/F04: deleting the next middle plan selects its successor, including ou
   app.duplicate(a);
   const c = app.data.plans.at(-1).id;
   app.start(a);
-  app.finish([]);
+  app.finish();
   app.deletePlan(b);
   assert.equal(app.data.rotation[app.data.next], c);
   app.duplicate(a);

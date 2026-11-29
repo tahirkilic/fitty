@@ -75,7 +75,7 @@ test("F14: the clipboard handoff uses the same importable workout JSON and never
   app.start(a);
   app.set(app.data.active.items[0].id, 0, { weight: 12.75, reps: 8 });
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   const before = structuredClone(app.data);
   const persisted = storage.getItem("fitty.fitness.v1");
   const vm = new ViewModel(app, clock);

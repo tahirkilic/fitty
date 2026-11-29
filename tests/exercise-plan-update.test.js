@@ -8,7 +8,7 @@ test("F08: update one exercise explicitly, persist and preserve snapshots", () =
   const { a, b, exercise } = seed(app);
   app.start(b);
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   app.start(a);
   const id = app.data.active.items[0].id;
   const original = structuredClone(app.data);
@@ -39,13 +39,13 @@ test("F08: update one exercise explicitly, persist and preserve snapshots", () =
   );
   const restored = reopen();
   assert.match(restored.exercisePlanUpdateReason(id), /No prescription/);
-  assert.equal(restored.planUpdateConflict, false);
+  assert.equal(restored.exercisePlanUpdateReason(added), "");
   restored.updateExercisePlan(added);
-  assert.equal(restored.changes().length, 0);
+  assert.match(restored.exercisePlanUpdateReason(added), /No prescription/);
   restored.set(id, 0, { weight: 45 });
   assert.equal(restored.exercisePlanUpdateReason(id), "");
   restored.updateExercisePlan(id);
-  restored.finish([]);
+  restored.finish();
   assert.equal(restored.data.plans[0].items[0].sets[0].weight, 45);
   assert.equal(restored.data.sessions[1].items[0].sets[0].done, true);
 });
@@ -66,7 +66,6 @@ test("F08: stale plans and failed saves cannot overwrite existing data", () => {
   app.plan({ name: "Newer plan" }, a);
   assert.match(app.exercisePlanUpdateReason(id), /changed/);
   assert.throws(() => app.updateExercisePlan(id), /changed/);
-  assert.throws(() => app.finish([id]), /changed/);
-  app.finish([]);
+  app.finish();
   assert.equal(app.data.plans[0].items[0].sets[0].weight, 20);
 });

@@ -4,7 +4,6 @@ import {
   emptyData,
   validateData,
   remainingSeconds,
-  planChanges,
 } from "../dist/domain/model.js";
 import { ViewModel } from "../dist/presentation/view-model.js";
 import { setup, seed } from "./fixtures.js";
@@ -33,16 +32,19 @@ test("F06: countdown uses timestamps and a controlled clock", () => {
   assert.equal(remainingSeconds(2000, 4000), 0);
   assert.equal(remainingSeconds(null, 0), 0);
 });
-test("F08: actual results and skips are not prescription changes", () => {
+test("F08: finishing does not implicitly update prescriptions", () => {
   const { app } = setup(),
     { a } = seed(app);
   app.start(a);
   const id = app.data.active.items[0].id;
   app.set(id, 0, { weight: 42.5, reps: 9 });
   app.complete(id, 0);
-  assert.deepEqual(app.changes(), []);
   app.addSet(id);
-  assert.equal(planChanges(app.data.active).length, 1);
+  const plans = structuredClone(app.data.plans);
+  assert.equal(app.exercisePlanUpdateReason(id), "");
+  app.finish();
+  assert.deepEqual(app.data.plans, plans);
+  assert.equal(app.data.sessions[0].items[0].sets[0].weight, 42.5);
 });
 test("view model exposes recoverable errors and suggested plan", () => {
   const { app, clock } = setup(),
@@ -103,13 +105,12 @@ test("F08: preserved metadata never creates spurious plan changes", () => {
     session.items[0].annotation = "Historical metadata";
   });
   const before = structuredClone(app.data);
-  assert.deepEqual(app.changes(), []);
+  const id = app.data.active.items[0].id;
+  assert.match(app.exercisePlanUpdateReason(id), /No prescription/);
   assert.deepEqual(app.data, before);
-  app.addSet(app.data.active.items[0].id);
-  const changes = app.changes();
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].before.sets.length, 3);
-  assert.deepEqual(changes[0].before.sets[0], { weight: 0, reps: 10 });
-  assert.equal(changes[0].after.sets.length, 4);
-  assert.deepEqual(changes[0].after.sets[3], { weight: 0, reps: 10 });
+  app.addSet(id);
+  assert.equal(app.exercisePlanUpdateReason(id), "");
+  app.updateExercisePlan(id);
+  assert.equal(app.data.plans[0].items[0].sets.length, 4);
+  assert.match(app.exercisePlanUpdateReason(id), /No prescription/);
 });

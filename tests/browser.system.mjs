@@ -200,8 +200,12 @@ for (const [engine, type] of [
       );
       await page.getByRole("button", { name: "✓", exact: true }).waitFor();
       await card.getByRole("button", { name: "+ Set", exact: true }).click();
+      await card.getByRole("button", { name: "Update plan" }).click();
       await page.getByRole("button", { name: "Finish", exact: true }).click();
-      await page.locator('[name="plan-change"]').check();
+      assert.equal(
+        await page.getByRole("dialog").getByRole("checkbox").count(),
+        0,
+      );
       await page.getByRole("button", { name: "Save finished workout" }).click();
       await page.locator("summary").first().click();
       await page
@@ -670,7 +674,7 @@ for (const [engine, type] of [
       const { a, b } = seed(app);
       app.start(a);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       app.start(b);
       app.set(app.data.active.items[0].id, 0, { weight: 42.5, reps: 8 });
       app.complete(app.data.active.items[0].id, 0);
@@ -825,7 +829,7 @@ for (const [engine, type] of [
       const { a, b, exercise } = seed(app);
       app.start(b);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       app.start(a);
       app.complete(app.data.active.items[0].id, 0);
       app.addExercise(exercise);
@@ -968,7 +972,7 @@ for (const [engine, type] of [
       });
       app.start(app.data.plans[0].id);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       app.start(app.data.plans[0].id);
       app.complete(app.data.active.items[0].id, 0);
       app.skip(app.data.active.items[1].id);
@@ -1172,11 +1176,11 @@ for (const [engine, type] of [
         { a, b } = seed(app);
       app.start(a);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       tick(86400000);
       app.start(b);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       app.start(a);
       const before = structuredClone(app.data);
       await page.goto(url);
@@ -1395,7 +1399,7 @@ for (const [engine, type] of [
   ["webkit", webkit],
 ])
   for (const locale of ["de-DE", "en-US"])
-    test(`${engine}/${locale}: German decimal editing, review, history, backup and prefilling`, async () => {
+    test(`${engine}/${locale}: German decimal editing, history, backup and prefilling`, async () => {
       const browser = await type.launch();
       const context = await browser.newContext({
         locale,
@@ -1423,7 +1427,7 @@ for (const [engine, type] of [
         app.start(a);
         app.set(app.data.active.items[0].id, 0, { weight: 40.5, reps: 9 });
         app.complete(app.data.active.items[0].id, 0);
-        app.finish([]);
+        app.finish();
         await page.goto(url);
         await openMoreDestination(page, "Backup & restore");
         await page.locator("#import-file").setInputFiles({
@@ -1518,12 +1522,11 @@ for (const [engine, type] of [
         await duration.fill("45,25");
         await duration.blur();
         await page
-          .getByRole("button", { name: "Review & finish →", exact: true })
+          .getByRole("button", { name: "Finish workout →", exact: true })
           .click();
-        const review = page.getByRole("dialog");
-        assert((await review.innerText()).includes("Before: 15,25 kg × 8;"));
-        assert((await review.innerText()).includes("After: 15,25 kg × 8;"));
-        assert(!(await review.innerText()).includes("15.25 kg"));
+        const confirmation = page.getByRole("dialog");
+        assert.equal(await confirmation.getByRole("checkbox").count(), 0);
+        assert.match(await confirmation.innerText(), /unfinished sets/);
         await page
           .getByRole("button", { name: "Save finished workout", exact: true })
           .click();
@@ -1588,7 +1591,7 @@ for (const [engine, type] of [
       const { a, b } = seed(app);
       app.start(a);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       app.start(b);
       app.duplicate(a);
       const unused = app.data.plans.at(-1).id;
@@ -1688,7 +1691,7 @@ for (const [engine, type] of [
       const { a } = seed(app);
       app.start(a);
       app.complete(app.data.active.items[0].id, 0);
-      app.finish([]);
+      app.finish();
       app.start(a);
       const before = structuredClone(app.data);
       await page.goto(url);
@@ -1852,9 +1855,9 @@ for (const [engine, type] of [
       app.addExercise(exercise);
       app.addExercise(app.data.exercises[1].id);
       app.set(app.data.active.items[2].id, 0, { durationSeconds: 90 });
-      app.finish([]);
+      app.finish();
       app.start(a);
-      app.finish([]); // A fully skipped workout is exportable too.
+      app.finish(); // A fully skipped workout is exportable too.
       const noResultsId = app.data.sessions[1].id;
       app.exercise({ name: "Renamed press", number: "99" }, exercise);
       app.start(b);
@@ -2005,7 +2008,7 @@ for (const [engine, type] of [
       app.set(app.data.active.items[0].id, 0, { weight: 12.75, reps: 8 });
       app.complete(app.data.active.items[0].id, 0);
       app.addExercise(exercise);
-      app.finish([]);
+      app.finish();
       const before = structuredClone(app.data);
       await context.addInitScript((data) => {
         if (!localStorage.getItem("fitty.fitness.v1"))
@@ -2187,9 +2190,24 @@ for (const [engine, type] of [
       await update.click();
       assert.equal(await update.isDisabled(), true);
       await page.getByRole("button", { name: "Finish", exact: true }).click();
-      assert.equal(await page.locator('[name="plan-change"]').count(), 0);
+      const confirmation = page.getByRole("dialog");
+      assert.equal(await confirmation.getByRole("checkbox").count(), 0);
+      assert.match(await confirmation.innerText(), /unfinished sets/);
+      await confirmation
+        .getByRole("button", { name: "Keep training" })
+        .click();
+      await weight.fill("50");
+      await weight.blur();
+      assert.equal(await update.isEnabled(), true);
+      await page.getByRole("button", { name: "Finish", exact: true }).click();
       await page.getByRole("button", { name: "Save finished workout" }).click();
       await page.getByText("Workout saved. Your next plan is ready.").waitFor();
+      const finished = await page.evaluate(() =>
+        localStorage.getItem("fitty.fitness.v1"),
+      );
+      const data = JSON.parse(finished).data;
+      assert.equal(data.plans[0].items[0].sets[0].weight, 42.5);
+      assert.equal(data.sessions[0].items[0].sets[0].weight, 50);
     } finally {
       await browser.close();
     }

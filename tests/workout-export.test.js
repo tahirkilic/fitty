@@ -19,7 +19,7 @@ function fixture() {
   app.addExercise(exercise);
   app.skip(app.data.active.items[2].id);
   app.move(app.data.active.items[2].id, -1);
-  app.finish([]);
+  app.finish();
   const sessionId = app.data.sessions[0].id;
   return {
     ...state,
@@ -92,7 +92,7 @@ test("F13: workout export retains every set/exercise, order, skipped flags, actu
 test("F13: a workout with no completed sets exports all exercises and imports a usable fresh plan", () => {
   const { app, a, transfer } = fixture();
   app.start(a);
-  app.finish([]);
+  app.finish();
   const session = app.data.sessions.at(-1);
   const file = decodePlan(encodePlan(transfer.exportWorkout(session.id)));
   assert.equal(file.plan.items.length, 1);

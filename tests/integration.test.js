@@ -39,7 +39,7 @@ test("F03/F04: plan edits and duplication preserve snapshots; manual completion 
   app.discard();
   assert.equal(app.data.next, 0);
   app.start(a);
-  app.finish([]);
+  app.finish();
   assert.equal(app.data.rotation[app.data.next], b);
   app.archivePlan(b);
   assert(!app.data.rotation.includes(b));
@@ -52,7 +52,7 @@ test("F05: latest eligible per-set results across plans, fallback, undo, recover
   app.set(id, 0, { weight: 40.5, reps: 9 });
   app.complete(id, 0);
   app.set(id, 1, { weight: 99, reps: 99 });
-  app.finish([]);
+  app.finish();
   tick(1000);
   app.start(b);
   let i = app.data.active.items[0];
@@ -65,7 +65,7 @@ test("F05: latest eligible per-set results across plans, fallback, undo, recover
   app.addSet(i.id);
   app.removeSet(i.id, 3);
   assert.deepEqual(reopen().data, app.data);
-  app.finish([]);
+  app.finish();
   tick(1000);
   app.start(a);
   assert.equal(app.data.active.items[0].sets[0].weight, 40.5);
@@ -85,7 +85,7 @@ test("F06: rest replacement, restart, reload and zero duration", () => {
   assert.equal(app.data.active.restUntil, null);
   app.timer("restart");
   assert.equal(app.data.active.restUntil, until + 30000);
-  app.finish([]);
+  app.finish();
   assert.equal(app.data.sessions[0].restUntil, null);
   app.start(b);
   app.complete(app.data.active.items[0].id, 0);
@@ -108,8 +108,11 @@ test("F07/F08: session edit safeguards and selected plan updates preserve histor
   app.move(added, -1);
   app.addSet(first);
   app.set(first, 0, { weight: 99 });
-  app.finish(["structure", first]);
-  assert.equal(app.data.plans[0].items[1].sets.length, 4);
+  app.updateExercisePlan(first);
+  app.finish();
+  assert.equal(app.data.plans[0].items.length, 1);
+  assert.equal(app.data.plans[0].items[0].sets.length, 4);
+  assert.equal(app.data.plans[0].items[0].sets[0].weight, 99);
   assert.equal(app.data.sessions[0].items[1].sets[0].weight, 99);
   assert.equal(app.data.sessions[0].items[0].skipped, true);
   app.exercise({ name: "Changed catalog", number: "100" }, exercise);
@@ -121,10 +124,13 @@ test("F08: conflicts do not overwrite newer plans or lose active results", () =>
   app.start(a);
   app.addSet(app.data.active.items[0].id);
   app.plan({ name: "New plan", rest: 22, items: [] }, a);
-  assert.throws(() => app.finish([app.data.active.items[0].id]), /changed/);
+  assert.throws(
+    () => app.updateExercisePlan(app.data.active.items[0].id),
+    /changed/,
+  );
   assert(app.data.active);
   assert.equal(app.data.sessions.length, 0);
-  app.finish([]);
+  app.finish();
   assert.equal(app.data.plans[0].name, "New plan");
 });
 test("F10: backup round trip, malformed restore, complete active session and atomic failure", () => {
@@ -177,7 +183,7 @@ test("F07 regression: completing a skipped exercise returns it to training", () 
   app.complete(id, 0);
   assert.equal(app.data.active.items[0].skipped, false);
   assert.throws(() => app.skip(id), /recorded sets/);
-  app.finish([]);
+  app.finish();
   assert.equal(app.data.sessions[0].items[0].sets[0].done, true);
 });
 
@@ -188,7 +194,7 @@ test("F02/F04/F09: new workouts use current catalog numbers and preserve existin
   app.plan({ items: plan.items.map((item) => ({ ...item, number: "" })) }, b);
   app.start(a);
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   const history = structuredClone(app.data.sessions);
   const plans = structuredClone(app.data.plans);
   app.exercise({ number: "27" }, exercise);
@@ -196,18 +202,20 @@ test("F02/F04/F09: new workouts use current catalog numbers and preserve existin
   restored.start(b);
   assert.equal(restored.data.active.items[0].number, "27");
   assert.equal(restored.data.active.base[0].number, "27");
-  assert.deepEqual(restored.changes(), []);
+  assert.match(
+    restored.exercisePlanUpdateReason(restored.data.active.items[0].id),
+    /No prescription/,
+  );
   assert.deepEqual(restored.data.plans, plans);
   const active = structuredClone(restored.data.active);
   restored.exercise({ number: "" }, exercise);
   restored = reopen();
   assert.deepEqual(restored.data.active, active);
   assert.deepEqual(restored.data.sessions, history);
-  restored.finish([]);
+  restored.finish();
   assert.equal(restored.data.sessions[1].items[0].number, "27");
   restored.start(a);
   assert.equal(restored.data.active.items[0].number, "");
-  assert.deepEqual(restored.changes(), []);
   assert.deepEqual(restored.data.plans, plans);
   assert.equal(restored.data.sessions[0].items[0].number, "12");
 });
@@ -227,7 +235,7 @@ test("F05/F09/F10: timed cardio remains a regular exercise through recovery, his
   app.set(item.id, 0, { durationSeconds: 600 });
   app.complete(item.id, 0);
   assert.equal(reopen().data.active.items[0].sets[0].durationSeconds, 600);
-  app.finish([]);
+  app.finish();
   const history = structuredClone(app.data.sessions);
   assert.equal(history[0].items[0].name, "Cross trainer");
   assert.equal(history[0].items[0].sets[0].durationSeconds, 600);
@@ -244,7 +252,7 @@ test("F07: reordering in both directions persists results without changing the p
     { a, exercise } = seed(app);
   app.start(a);
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   app.start(a);
   app.addExercise(exercise);
   app.addExercise(exercise);
@@ -271,13 +279,13 @@ test("F09: history deletion preserves other data and recalculates future prefill
   app.start(a);
   app.set(app.data.active.items[0].id, 0, { weight: 25, reps: 8 });
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   const older = structuredClone(app.data.sessions[0]);
   tick(86400000);
   app.start(b);
   app.set(app.data.active.items[0].id, 0, { weight: 40, reps: 9 });
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   const deletedId = app.data.sessions[1].id;
   app.start(a);
   assert.equal(app.data.active.items[0].sets[0].weight, 40);
@@ -302,7 +310,7 @@ test("F09: history deletion rejects unknown/active IDs and failed writes without
     { a, b } = seed(app);
   app.start(a);
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   app.start(b);
   const before = structuredClone(app.data);
   const raw = storage.getItem("fitty.fitness.v1");

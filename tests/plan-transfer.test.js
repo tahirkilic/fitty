@@ -90,7 +90,7 @@ test("F12 integration: round-trip update preserves shared catalog, history, acti
   app.start(a);
   app.set(app.data.active.items[0].id, 0, { weight: 30, reps: 9 });
   app.complete(app.data.active.items[0].id, 0);
-  app.finish([]);
+  app.finish();
   app.start(a);
   const before = structuredClone(app.data);
   const file = decodePlan(encodePlan(transfer.export(a)));
@@ -110,8 +110,11 @@ test("F12 integration: round-trip update preserves shared catalog, history, acti
   );
   assert.deepEqual(reopen().data, app.data);
   app.addSet(app.data.active.items[0].id);
-  assert.throws(() => app.finish([app.data.active.items[0].id]), /changed/);
-  app.finish([]);
+  assert.throws(
+    () => app.updateExercisePlan(app.data.active.items[0].id),
+    /changed/,
+  );
+  app.finish();
   app.start(a);
   assert.equal(app.data.active.items[0].sets[0].weight, 30);
   assert.equal(app.data.active.items[0].sets[0].target.weight, 12.75);

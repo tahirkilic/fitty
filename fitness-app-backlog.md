@@ -46,8 +46,8 @@ These are implementation defaults, not additional user-confirmed requirements.
 4. See ordered exercises, machine number, and prefilled per-set values.
 5. Adjust values and complete sets; each completion starts the rest countdown.
 6. Tap a collapsed exercise header to open another machine or defer an exercise. Skipping for today remains distinct from deleting it from the plan.
-7. Finish; review actual results and a separate list of proposed plan changes.
-8. Apply selected plan changes or keep the plan unchanged. Preserve the completed session.
+7. Use **Update plan** on any exercise whose prescription you want to save.
+8. Finish and confirm the workout; do not change the plan at completion.
 9. Review history or export data for backup and upload to ChatGPT.
 
 ## Prioritized backlog
@@ -136,11 +136,10 @@ Dependencies: F05.
 Acceptance criteria:
 
 - Finish a complete or partial session; identify unfinished work before saving.
-- Show a readable before/after review of changes eligible for the plan: exercises, order, set structure, initial values.
-- Apply selected changes or none. Actual reps/weights and temporary skips do not silently become plan prescriptions.
+- The finish confirmation reports unfinished sets and saves the workout only. No plan review or plan-update choices appear at completion. Actual values, temporary skips, removals and reordering do not silently become plan prescriptions.
 - Each workout exercise card has an **Update plan** button beside the existing actions. Enable it for differences from the saved prescription or a new exercise; explicitly save displayed measurements and set count for that exercise only, then disable until another difference exists. New exercises append to the source plan; skip/completion states and temporary reorder are not applied. Preserve the starting snapshot and history, persist across reload, and refuse stale versions or failed saves.
 - Preserve completed session results regardless of selected plan updates.
-- If the source plan changed during the workout, do not silently overwrite newer changes; offer to keep session only or resolve the changes.
+- If the source plan changed independently during the workout, refuse per-exercise plan updates; finishing the workout remains available.
 
 Dependencies: F07.
 
@@ -183,7 +182,7 @@ Dependencies: F01–F10.
 
 1. Define data schema and storage boundaries; build F01, F02, and an early F10 backup path.
 2. Build F03–F05: plan creation through a recoverable logged workout.
-3. Build F06–F08: timer, session flexibility, completion, and plan review.
+3. Build F06–F08: timer, session flexibility, completion, and per-exercise plan updates.
 4. Finish F09–F10: history, validated restore, and ChatGPT-readable export.
 5. Complete F11 and release.
 

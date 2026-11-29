@@ -9,7 +9,7 @@ export class ViewModel {
     this.notice = "";
     this.copying = false;
     this.editor = null;
-    this.review = false;
+    this.finishing = false;
     this.disclosureSessionId = null;
     this.expandedExercises = new Set();
     this.importData = null;
@@ -37,9 +37,6 @@ export class ViewModel {
   updateExercisePlan(id) {
     this.training.updateExercisePlan(id);
     this.notice = "Exercise updated in the plan.";
-  }
-  get planUpdateConflict() {
-    return this.training.planUpdateConflict;
   }
   get rest() {
     return remainingSeconds(this.data.active?.restUntil, this.clock.now());

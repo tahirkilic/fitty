@@ -83,3 +83,5 @@ All 38 unit/integration tests, six Chromium workflows and code checks passed. Re
 ## Per-exercise plan updates — 29 November 2026
 
 F08: `tests/exercise-plan-update.test.js` covers value/count changes, new exercises, repeated updates, recovery, original snapshots, conflicts and failed saves. `tests/browser.system.mjs` covers the card action in Chromium and WebKit. CI verification is required; physical iPhone verification remains open.
+
+The end-of-workout plan review is removed. The finish confirmation only reports incomplete work; finishing never writes a plan. F08 regression coverage in `tests/exercise-plan-update.test.js`, `tests/domain.test.js`, `tests/integration.test.js` and `tests/browser.system.mjs` supersedes the earlier checkbox workflow and verifies cancellation, completion without applying pending exercise edits, and preserving explicit updates. CI and physical iPhone checks remain to be verified for this increment.

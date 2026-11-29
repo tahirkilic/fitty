@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  formatNumber,
-  parseNumber,
-  formatPrescription,
-} from "../dist/presentation/numbers.js";
+import { formatNumber, parseNumber } from "../dist/presentation/numbers.js";
 import { encodeBackup, decodeBackup } from "../dist/infrastructure/storage.js";
 import { setup, seed } from "./fixtures.js";
 
@@ -69,31 +65,7 @@ test("German measurements: comma and decimal-point input, ranges and integer val
   assert.throws(() => parseNumber("10.5", true), /whole numbers/);
 });
 
-test("German plan comparisons: localized structured values and unmodified exercise names", () => {
-  const item = {
-    kind: "strength",
-    sets: [
-      { weight: 12.75, reps: 8 },
-      { weight: null, reps: 10 },
-    ],
-  };
-  const before = structuredClone(item);
-  assert.equal(formatPrescription(item), "12,75 kg × 8; — kg × 10");
-  assert.deepEqual(item, before);
-  assert.equal(
-    formatPrescription({
-      kind: "isometric",
-      sets: [{ durationSeconds: 30.5 }],
-    }),
-    "30,5 seconds",
-  );
-  assert.equal(
-    formatPrescription("Machine 1.5 → Machine 2"),
-    "Machine 1.5 → Machine 2",
-  );
-});
-
-test("German measurements: parsed plan/workout values survive persistence, review, backup and prefilling", () => {
+test("German measurements: parsed plan/workout values survive persistence, backup and prefilling", () => {
   const { app, reopen, clock } = setup();
   const { a, b } = seed(app);
   const plan = structuredClone(app.data.plans[0]);
@@ -109,9 +81,11 @@ test("German measurements: parsed plan/workout values survive persistence, revie
   app.complete(id, 0);
   app.addSet(id);
   const data = structuredClone(app.data);
-  const review = app.changes()[0];
-  assert.match(formatPrescription(review.before), /^12,75 kg/);
-  assert.match(formatPrescription(review.after), /^12,75 kg/);
+  assert.equal(app.exercisePlanUpdateReason(id), "");
+  assert.equal(
+    formatNumber(app.data.plans[0].items[0].sets[0].weight),
+    "12,75",
+  );
   assert.deepEqual(app.data, data);
   assert.deepEqual(reopen().data, data);
   const backup = encodeBackup(data, clock.iso());
@@ -119,7 +93,7 @@ test("German measurements: parsed plan/workout values survive persistence, revie
   assert.deepEqual(decodeBackup(backup), data);
   const restored = reopen();
   restored.restore(decodeBackup(backup));
-  restored.finish([]);
+  restored.finish();
   restored.start(b);
   assert.equal(restored.data.active.items[0].sets[0].weight, 40.25);
   assert.equal(
