@@ -10,10 +10,15 @@ test("F03: refresh machine details by ID", () => {
   app.exercise({ name: "Chest press", number: "99" });
   const other = app.data.exercises.at(-1);
   const first = app.data.plans[0].items[0];
+  const weighted = {
+    ...first,
+    kind: "strength",
+    sets: [{ weight: 25.5, reps: 8 }],
+  };
   const plan = {
     ...app.data.plans[0],
     items: [
-      { ...first, kind: "strength", sets: [{ weight: 25.5, reps: 8 }] },
+      weighted,
       { ...first, id: "repeat" },
       app.makeItem(other.id),
     ],
@@ -34,10 +39,8 @@ test("F03: refresh machine details by ID", () => {
   assert.deepEqual(items[2], original.items[2]);
   assert.deepEqual(plan, original);
   assert.equal(plan.id, a);
-  assert.throws(
-    () => refreshPlanMachineDetails(plan, [other]),
-    /Referenced machine not found/,
-  );
+  const missing = () => refreshPlanMachineDetails(plan, [other]);
+  assert.throws(missing, /Referenced machine not found/);
 });
 
 test("F03: refresh only the selected plan", () => {
@@ -61,16 +64,19 @@ test("F03: refresh only the selected plan", () => {
       number: "27",
     })),
   });
-  for (const key of ["active", "sessions", "rotation", "next", "exercises"]) {
-    assert.deepEqual(app.data[key], before[key]);
-  }
+  assert.deepEqual(app.data.active, before.active);
+  assert.deepEqual(app.data.sessions, before.sessions);
+  assert.deepEqual(app.data.rotation, before.rotation);
+  assert.equal(app.data.next, before.next);
+  assert.deepEqual(app.data.exercises, before.exercises);
   assert.deepEqual(app.data.plans[1], before.plans[1]);
   assert.deepEqual(reopen().data, app.data);
   const updated = structuredClone(app.data);
   vm.updatePlanMachines(a);
   assert.equal(vm.notice, "Machine details are already up to date.");
   assert.deepEqual(app.data, updated);
-  assert.throws(() => app.updatePlanMachines("missing"), /Plan not found/);
+  const missing = () => app.updatePlanMachines("missing");
+  assert.throws(missing, /Plan not found/);
   app.finish();
   app.start(a);
   assert.equal(app.data.active.items[0].name, "New name");
