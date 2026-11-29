@@ -126,6 +126,37 @@ for (const [engine, type] of [
       await weight.waitFor({ state: "hidden" });
       await summary.click();
       await weight.waitFor({ state: "visible" });
+      const badgeColor = () =>
+        summary
+          .locator(".num")
+          .evaluate((element) => getComputedStyle(element).backgroundColor);
+      const incompleteColor = await badgeColor();
+      const skip = card.getByRole("button", { name: "Skip", exact: true });
+      const returnToExercise = card.getByRole("button", {
+        name: "Return",
+        exact: true,
+      });
+      await skip.click();
+      await summary.getByText(/Skipped today/).waitFor();
+      const skippedColor = "rgb(255, 224, 130)";
+      assert.equal(await badgeColor(), skippedColor);
+      assert.notEqual(skippedColor, incompleteColor);
+      await summary.click();
+      assert.equal(await badgeColor(), skippedColor);
+      await page.reload();
+      await page.getByRole("button", { name: "Resume workout ↗" }).click();
+      assert.equal(await badgeColor(), skippedColor);
+      await summary.click();
+      await returnToExercise.click();
+      assert.equal(await badgeColor(), incompleteColor);
+      await skip.click();
+      await card
+        .getByRole("button", { name: "○", exact: true })
+        .first()
+        .click();
+      assert.equal(await badgeColor(), incompleteColor);
+      assert.equal(await summary.getByText(/Skipped today/).count(), 0);
+      await card.getByRole("button", { name: "✓", exact: true }).click();
       await openMoreDestination(page, "Exercises");
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await page.locator("#exercise-number").fill("28");
@@ -146,15 +177,12 @@ for (const [engine, type] of [
         .first()
         .click();
       await summary.getByText("1 of 3 sets completed").waitFor();
-      const badgeColor = () =>
-        summary
-          .locator(".num")
-          .evaluate((element) => getComputedStyle(element).backgroundColor);
-      const incompleteColor = await badgeColor();
+      assert.equal(await badgeColor(), incompleteColor);
       const doneColor = await card
         .getByRole("button", { name: "✓", exact: true })
         .evaluate((element) => getComputedStyle(element).backgroundColor);
       assert.notEqual(incompleteColor, doneColor);
+      assert.notEqual(skippedColor, doneColor);
       await card
         .getByRole("button", { name: "○", exact: true })
         .first()

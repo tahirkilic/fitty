@@ -355,6 +355,9 @@ p {
 .done {
   background: #d8ef87;
 }
+.workout-exercise .num.skipped {
+  background: #ffe082;
+}
 .done-row {
   opacity: 0.7;
 }

@@ -125,7 +125,7 @@ Dependencies: F05.
 Acceptance criteria:
 
 - Open exercises through their card headers and reorder remaining work without losing recorded sets. All exercise cards start collapsed, including after reload; there is no “Jump to a machine” selector.
-- Defer an exercise and return later; explicitly skip it for today's session.
+- Defer an exercise and return later; explicitly skip it for today's session. The exercise number has a yellow background while skipped, green when all sets are completed, and its normal background otherwise.
 - Add/remove exercises for today; recorded results keep their original exercise identity.
 - Session changes leave the source plan unchanged until explicitly applied.
 
@@ -347,3 +347,8 @@ Status: first functional preview implemented; release verification remains open.
 - A native clipboard write begins within the user click gesture. Pending copies disable duplicate actions; success appears only after completion. Denied/unavailable access shows an actionable error and supports retry or existing file export. Clipboard contents are never read by the app.
 - Copying preserves expanded History cards and never changes persisted training data. The new infrastructure adapter is included in the offline shell. Secure browser clipboard support is required.
 - Acceptance/test mapping: `tests/clipboard.test.js` covers native adapter results/errors, delayed success, duplicate prevention, retry and an importable JSON handoff with unchanged persistence. F14 Chromium/WebKit cases in `tests/browser.system.mjs` cover offline copying, payload equivalence with file export, expanded cards, denied/missing API recovery and 320/390px action placement. Chromium uses the real clipboard with test-granted permissions; WebKit uses an injected clipboard port for deterministic UI coverage. Physical iPhone clipboard acceptance remains a manual check.
+
+## Skipped exercise indicator · 29 November 2026
+
+- F07: skipped workout exercises display a yellow number badge. Returning to training or completing a set clears the skipped indicator. All completed sets retain the existing green badge. The state is derived from the saved workout, including after reload and on collapsed cards.
+- Coverage: the Chromium/WebKit workout workflow in `tests/browser.system.mjs` verifies the computed background color for skip, return, reload, collapse, completion and undo.
