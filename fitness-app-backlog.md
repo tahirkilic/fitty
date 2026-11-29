@@ -138,6 +138,7 @@ Acceptance criteria:
 - Finish a complete or partial session; identify unfinished work before saving.
 - Show a readable before/after review of changes eligible for the plan: exercises, order, set structure, initial values.
 - Apply selected changes or none. Actual reps/weights and temporary skips do not silently become plan prescriptions.
+- Each workout exercise card has an **Update plan** button beside the existing actions. Enable it for differences from the saved prescription or a new exercise; explicitly save displayed measurements and set count for that exercise only, then disable until another difference exists. New exercises append to the source plan; skip/completion states and temporary reorder are not applied. Preserve the starting snapshot and history, persist across reload, and refuse stale versions or failed saves.
 - Preserve completed session results regardless of selected plan updates.
 - If the source plan changed during the workout, do not silently overwrite newer changes; offer to keep session only or resolve the changes.
 

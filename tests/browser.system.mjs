@@ -93,7 +93,7 @@ for (const [engine, type] of [
       assert.equal(await card.locator("input").count(), 6);
       assert.deepEqual(
         await card.locator(".exercise-body > .row button").allTextContents(),
-        ["Skip", "+ Set", "Remove"],
+        ["Skip", "+ Set", "Remove", "Update plan"],
       );
       const weight = page.getByLabel("Test press set 1 weight", {
         exact: true,
@@ -2129,3 +2129,67 @@ for (const [engine, type] of [
     }
   });
 }
+
+for (const [engine, type] of [
+  ["chromium", chromium],
+  ["webkit", webkit],
+])
+  test(`${engine}: update a single exercise prescription during a workout`, async () => {
+    const browser = await type.launch();
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      const { setup, seed } = await import("./fixtures.js");
+      const { encodeBackup } = await import(
+        "../dist/infrastructure/storage.js"
+      );
+      const { app, clock } = setup();
+      const { a } = seed(app);
+      app.start(a);
+      await page.goto(url);
+      await openMoreDestination(page, "Backup & restore");
+      await page.locator("#import-file").setInputFiles({
+        name: "workout.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(encodeBackup(app.data, clock.iso())),
+      });
+      await page
+        .getByRole("button", { name: "Replace all data", exact: true })
+        .click();
+      await page.getByRole("button", { name: "Resume workout ↗" }).click();
+      const card = page.locator("details.workout-exercise").first();
+      await card.locator("summary").click();
+      const update = card.getByRole("button", { name: "Update plan" });
+      assert.equal(await update.isDisabled(), true);
+      const weight = card.getByLabel("Chest press set 1 weight");
+      await weight.fill("42,5");
+      await weight.blur();
+      assert.equal(await update.isEnabled(), true);
+      await update.click();
+      assert.equal(await update.isDisabled(), true);
+      const stored = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem("fitty.fitness.v1")).data,
+      );
+      assert.equal(stored.plans[0].items[0].sets[0].weight, 42.5);
+      assert.deepEqual(stored.plans[1], app.data.plans[1]);
+      assert.deepEqual(stored.active.base, app.data.active.base);
+      await page.reload();
+      await page.getByRole("button", { name: "Resume workout ↗" }).click();
+      await card.locator("summary").click();
+      assert.equal(await update.isDisabled(), true);
+      await card.getByRole("button", { name: "+ Set", exact: true }).click();
+      assert.equal(await update.isEnabled(), true);
+      await update.click();
+      assert.equal(await update.isDisabled(), true);
+      await page.getByRole("button", { name: "Finish", exact: true }).click();
+      assert.equal(await page.locator('[name="plan-change"]').count(), 0);
+      await page.getByRole("button", { name: "Save finished workout" }).click();
+      await page.getByRole("status").getByText(/Workout saved/).waitFor();
+    } finally {
+      await browser.close();
+    }
+  });

@@ -3,7 +3,10 @@ import {
   invariant,
   prescription,
   sessionItem,
-  plannedItem,
+  actualPrescription,
+  expectedPlanVersion,
+  exercisePlanUpdateReason,
+  planReviewItems,
   planChanges,
   planDeletionReason,
 } from "../domain/model.js";
@@ -211,6 +214,28 @@ export class Training {
       d.active = null;
     });
   }
+  exercisePlanUpdateReason(itemId) {
+    const session = this.data.active;
+    const plan = this.data.plans.find((p) => p.id === session?.planId);
+    return exercisePlanUpdateReason(session, plan, itemId);
+  }
+  updateExercisePlan(itemId) {
+    this.editSession((session, data) => {
+      const plan = data.plans.find((p) => p.id === session.planId);
+      const reason = exercisePlanUpdateReason(session, plan, itemId);
+      invariant(!reason, reason);
+      const item = session.items.find((entry) => entry.id === itemId);
+      const index = plan.items.findIndex((entry) => entry.id === itemId);
+      const prescription = actualPrescription(item, plan.items[index]);
+      if (index < 0) plan.items.push(prescription);
+      else plan.items[index] = prescription;
+      plan.version++;
+      session.planUpdates = {
+        version: plan.version,
+        itemIds: [...new Set([...(session.planUpdates?.itemIds || []), itemId])],
+      };
+    });
+  }
   finish(selected) {
     this.transact((d) => {
       const s = d.active,
@@ -218,10 +243,10 @@ export class Training {
       invariant(s, "No active workout");
       if (selected.length) {
         invariant(
-          p.version === s.planVersion,
+          p.version === expectedPlanVersion(s),
           "The plan changed during this workout. Finish without plan updates to preserve the newer version.",
         );
-        const items = s.items.map(plannedItem);
+        const items = planReviewItems(s, p);
         if (selected.includes("structure"))
           p.items = items.map((i) =>
             clone(p.items.find((x) => x.id === i.id) || i),
@@ -254,7 +279,18 @@ export class Training {
     });
   }
   changes() {
-    return this.data.active ? planChanges(this.data.active) : [];
+    const session = this.data.active;
+    return session
+      ? planChanges(
+          session,
+          this.data.plans.find((p) => p.id === session.planId),
+        )
+      : [];
+  }
+  get planUpdateConflict() {
+    const session = this.data.active;
+    const plan = this.data.plans.find((p) => p.id === session?.planId);
+    return Boolean(session && plan?.version !== expectedPlanVersion(session));
   }
   restore(data) {
     const draft = clone(data);

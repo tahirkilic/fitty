@@ -31,6 +31,16 @@ export class ViewModel {
   planDeletionReason(id) {
     return this.training.planDeletionReason(id);
   }
+  exercisePlanUpdateReason(id) {
+    return this.training.exercisePlanUpdateReason(id);
+  }
+  updateExercisePlan(id) {
+    this.training.updateExercisePlan(id);
+    this.notice = "Exercise updated in the plan.";
+  }
+  get planUpdateConflict() {
+    return this.training.planUpdateConflict;
+  }
   get rest() {
     return remainingSeconds(this.data.active?.restUntil, this.clock.now());
   }

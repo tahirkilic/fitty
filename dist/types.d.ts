@@ -46,6 +46,7 @@ export interface Session {
   name: string;
   planId: string;
   planVersion: number;
+  planUpdates?: { version: number; itemIds: string[] };
   rest: number;
   base: PlanItem[];
   items: SessionItem[];

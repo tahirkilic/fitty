@@ -149,6 +149,20 @@ export function validateData(data) {
     str(s.name, "session name");
     invariant(planIds.has(s.planId), "Unknown source plan");
     number(s.planVersion, true);
+    if (s.planUpdates !== undefined) {
+      invariant(object(s.planUpdates), "Invalid plan updates");
+      number(s.planUpdates.version, true);
+      invariant(
+        s.planUpdates.version >= s.planVersion,
+        "Invalid applied plan version",
+      );
+      array(s.planUpdates.itemIds);
+      for (const id of s.planUpdates.itemIds) str(id, "updated item ID");
+      invariant(
+        new Set(s.planUpdates.itemIds).size === s.planUpdates.itemIds.length,
+        "Duplicate updated item ID",
+      );
+    }
     const historical = s.importSource === "clever_fit_json";
     if (historical) {
       invariant(
@@ -277,22 +291,70 @@ export const plannedItem = (item) =>
     item,
     item.sets.map((set) => set.target),
   );
-export function planChanges(session) {
-  const items = session.items.map(plannedItem),
-    base = session.base.map((item) => exercisePrescription(item, item.sets));
+/** @param {import('../types.js').SessionItem} item @param {import('../types.js').PlanItem} [existing] */
+export function actualPrescription(item, existing) {
+  return exercisePrescription(
+    existing || item,
+    item.sets.map(({ weight, reps, durationSeconds }) => ({
+      weight,
+      reps,
+      ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+    })),
+  );
+}
+/** @param {import('../types.js').Session} session */
+export function expectedPlanVersion(session) {
+  return session.planUpdates?.version ?? session.planVersion;
+}
+/** @param {import('../types.js').Session} session @param {import('../types.js').Plan} plan @param {string} itemId */
+export function exercisePlanUpdateReason(session, plan, itemId) {
+  if (!session || !plan || plan.version !== expectedPlanVersion(session))
+    return "The source plan changed during this workout.";
+  const item = session.items.find((entry) => entry.id === itemId);
+  if (!item) return "Exercise not found.";
+  const existing = plan.items.find((entry) => entry.id === itemId);
+  if (!existing) return "";
+  const proposed = actualPrescription(item, existing);
+  const same = (left, right) =>
+    left.weight === right.weight &&
+    left.reps === right.reps &&
+    (left.durationSeconds ?? null) === (right.durationSeconds ?? null);
+  return existing.sets.length === proposed.sets.length &&
+    existing.sets.every((set, index) => same(set, proposed.sets[index]))
+    ? "No prescription changes to apply."
+    : "";
+}
+/** @param {import('../types.js').Session} session @param {import('../types.js').Plan} [plan] */
+export function planReviewItems(session, plan) {
+  return session.items.map((item) =>
+    session.planUpdates?.itemIds.includes(item.id) && plan
+      ? actualPrescription(
+          item,
+          plan.items.find((entry) => entry.id === item.id),
+        )
+      : plannedItem(item),
+  );
+}
+/** @param {import('../types.js').Session} session @param {import('../types.js').Plan} [plan] */
+export function planChanges(session, plan) {
+  const items = planReviewItems(session, plan),
+    base = session.base.map((item) => exercisePrescription(item, item.sets)),
+    structure = session.planUpdates && plan ? plan.items : base;
   const changes = [];
   if (
     JSON.stringify(items.map((i) => i.id)) !==
-    JSON.stringify(base.map((i) => i.id))
+    JSON.stringify(structure.map((i) => i.id))
   )
     changes.push({
       key: "structure",
       label: "Exercise selection and order",
-      before: base.map((i) => i.name).join(" → "),
+      before: structure.map((i) => i.name).join(" → "),
       after: items.map((i) => i.name).join(" → "),
     });
   for (const item of items) {
-    const old = base.find((i) => i.id === item.id);
+    const baseline =
+      session.planUpdates?.itemIds.includes(item.id) && plan ? plan.items : base;
+    const old = baseline.find((i) => i.id === item.id);
     if (old && JSON.stringify(old) !== JSON.stringify(item))
       changes.push({
         key: item.id,
